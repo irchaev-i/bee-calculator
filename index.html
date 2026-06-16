@@ -879,7 +879,7 @@
 
     const terms = p === 'lease'
       ? [13, 24, 36, 48, 60]
-      : [12, 24, 36, 48, 60];
+      : [6, 12, 24, 36, 48, 60];
 
     terms.forEach(t => {
       const opt = document.createElement('option');
@@ -915,8 +915,18 @@
 
   function applyDefaultRate() {
     const n = Number(document.getElementById('term').value);
-    // n ≤ 24 → 18%, n ≥ 36 → 17%
-    document.getElementById('rate').value = n <= 24 ? '18' : '17';
+    let rate;
+    if (product === 'lease') {
+      // Финансовая аренда: 13, 24 → 18%; 36, 48, 60 → 17%
+      rate = n <= 24 ? 18 : 17;
+    } else {
+      // Рассрочка: 6, 12 → 20%; 24 → 19%; 36 → 18%; 48, 60 → 17%
+      if (n <= 12) rate = 20;
+      else if (n === 24) rate = 19;
+      else if (n === 36) rate = 18;
+      else rate = 17;
+    }
+    document.getElementById('rate').value = String(rate);
   }
 
   function onRateManualEdit() {
@@ -1119,12 +1129,12 @@
   // ─── ГРАФИК ПЛАТЕЖЕЙ ──────────────────────────────────────────────────────────
   // Модель из таблиц Bee Group:
   //  - процент в месяц постоянный = I / n
-  //  - общий платёж округляется ВНИЗ до 1000 (круглая сумма)
+  //  - общий платёж округляется до БЛИЖАЙШЕЙ 1000 (≥500 вверх, <500 вниз)
   //  - основной долг = общий платёж − процент
   //  - последний месяц забирает остаток, чтобы итог сошёлся ровно в T
   function buildSchedule(F, I, T, M, n) {
     const interestPerMonth = I / n;                 // постоянная наценка/проценты
-    const roundedPayment = Math.floor(M / 1000) * 1000; // круглый платёж 1..n-1
+    const roundedPayment = Math.round(M / 1000) * 1000; // круглый платёж 1..n-1
 
     // Заголовок столбца наценки в зависимости от продукта (рус. + узб.)
     document.getElementById('sch-interest-head').innerHTML =
